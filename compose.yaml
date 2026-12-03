@@ -1,0 +1,50 @@
+name: fridgemind
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fridgemind}
+      POSTGRES_USER: ${POSTGRES_USER:-fridgemind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fridgemind_local}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        INSTALL_VISION: ${INSTALL_VISION:-1}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-fridgemind}:${POSTGRES_PASSWORD:-fridgemind_local}@db:5432/${POSTGRES_DB:-fridgemind}
+      FRIDGEMIND_DATA_DIR: /project/data
+      FRIDGE_MEDIA_DIR: /project/data/media
+    volumes:
+      - app_data:/project/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
+      interval: 6s
+      timeout: 5s
+      retries: 20
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  postgres_data:
+  app_data:

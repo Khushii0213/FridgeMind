@@ -1,0 +1,14 @@
+.env
+.venv/
+work/
+outputs/
+data/
+models/
+**/node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+*.py[cod]
+__pycache__/
+.pytest_cache/
+.DS_Store

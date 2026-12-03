@@ -1,0 +1,9 @@
+**
+!backend/
+!backend/**
+!models/
+!models/*.pt
+backend/**/__pycache__/
+backend/.pytest_cache/
+backend/**/*.pyc
+backend/.env
